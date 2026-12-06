@@ -152,6 +152,36 @@ describe('in the browser', { skip: !playwright && 'Playwright is not installed' 
     }
   });
 
+  test('desktop: booking route per treatment and the introduction treatment first, in every language', async () => {
+    const first = { nl: 'Kennismakingsbehandeling & Huidadvies', en: 'First Visit Facial & Skin Care Procedure', uk: null };
+    for (const language of ['nl', 'en', 'uk']) {
+      const tab = await page({ viewport: { width: 1280, height: 900 } });
+      await tab.goto(server.url + '/?lang=' + language);
+      await tab.locator('#services article').first().waitFor();
+      const firstCard = tab.locator('#services article').first();
+      if (first[language]) assert.equal((await firstCard.locator('h3').textContent()).trim(), first[language]);
+      assert.match(await firstCard.locator('strong').textContent(), /€75 · 60 (min|хв)/, 'introduction treatment unchanged and first');
+      // 60 minutes: only WhatsApp, on the card and in the central booking module.
+      assert.equal(await firstCard.locator('a.treatment-request[href^="https://wa.me/"]').count(), 1);
+      assert.equal(await firstCard.locator('button.treatment-book').count(), 0);
+      await tab.selectOption('#request-service', 'treatment-27');
+      assert.equal(await tab.locator('#online-booking').isVisible(), false);
+      assert.equal(await tab.locator('#request-link').isVisible(), true);
+      // 90 and 120 minutes: direct online booking with start times on the hour and half hour.
+      for (const id of ['treatment-1', 'treatment-2']) {
+        await tab.selectOption('#request-service', id);
+        await tab.waitForFunction(() => document.querySelector('#online-booking select[name=time]').options.length > 0);
+        assert.equal(await tab.locator('#request-link').isVisible(), false);
+        const offered = await tab.locator('#online-booking select[name=time] option').evaluateAll(options => options.map(option => option.value));
+        assert.ok(offered.every(time => /:(00|30)$/.test(time)), id + ' ' + offered.join(','));
+      }
+      assert.ok(await tab.locator('#services button.treatment-book').count() >= 6, 'six treatments of 90 or 120 minutes are booked online');
+      assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+      if (screenshots && language === 'en') await tab.locator('#behandelingen').screenshot({ path: screenshots + '/cards-desktop-en.png' });
+      await tab.context().close();
+    }
+  });
+
   test('planner: preparation time, online bookings, treatment settings and rescheduling', async () => {
     const tab = await page({ viewport: { width: 1280, height: 900 } });
     await tab.goto(server.url + '/admin?lang=nl');

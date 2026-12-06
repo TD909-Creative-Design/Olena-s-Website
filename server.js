@@ -52,10 +52,12 @@ for (const service of treatments.needsReview()) {
 }
 const configuredServices = () => treatments.all();
 const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-// Start times every 15 minutes on Tuesday, Thursday and Saturday from 10:00 to 19:00 (Netherlands time). An
-// appointment's reserved period (treatment plus preparation) must end by 21:00 and may not overlap another
-// appointment's reserved period. `excludeId` leaves one appointment out, for rescheduling it.
-function slots({ includeBlocked = false, duration = 60, days = 28, excludeId = null } = {}) {
+// Start times on Tuesday, Thursday and Saturday from 10:00 to 19:00 (Netherlands time): every 30 minutes for online
+// booking, every 15 minutes (`step`) for appointments Olena enters. An appointment's reserved period (treatment
+// plus preparation) must end by 21:00 and may not overlap another appointment's reserved period. `excludeId`
+// leaves one appointment out, for rescheduling it.
+const ONLINE_STEP = 30;
+function slots({ includeBlocked = false, duration = 60, days = 28, excludeId = null, step = 15 } = {}) {
   const [today, now] = local.format(new Date()).split(' ');
   const date = new Date(today + 'T00:00:00Z');
   const occupied = db.prepare("SELECT day,time,duration + buffer AS duration FROM bookings WHERE day >= ? AND status != 'declined' AND id IS NOT ?").all(today, excludeId);
@@ -66,7 +68,7 @@ function slots({ includeBlocked = false, duration = 60, days = 28, excludeId = n
   for (let offset = 0; offset < days; offset++, date.setUTCDate(date.getUTCDate() + 1)) {
     if (![2, 4, 6].includes(date.getUTCDay())) continue;
     const day = date.toISOString().slice(0, 10);
-    for (let start = 600; start <= 1140 && start + duration <= 1260; start += 15) {
+    for (let start = 600; start <= 1140 && start + duration <= 1260; start += step) {
       const time = String(Math.floor(start / 60)).padStart(2, '0') + ':' + String(start % 60).padStart(2, '0');
       const overlap = occupied.some(item => item.day === day && start < minutes(item.time) + item.duration && start + duration > minutes(item.time));
       if ((day !== today || time > now) && !overlap) result.push({ day, time });
@@ -402,7 +404,7 @@ createServer(async (req, res) => {
       const selected = configuredServices().find(item => item.id === new URL(req.url, 'http://localhost').searchParams.get('service'));
       if (!selected) return reply(400, { error: 'Ongeldig verzoek.' });
       if (selected.method !== 'online') return reply(400, { error: 'Deze behandeling vraag je aan via WhatsApp.', code: 'whatsapp_only' });
-      return reply(200, { slots: slots({ duration: selected.duration + selected.preparation }) });
+      return reply(200, { slots: slots({ duration: selected.duration + selected.preparation, step: ONLINE_STEP }) });
     }
     if (req.method === 'GET' && route === '/api/admin/availability') {
       // Start times for a new appointment of a treatment, or for moving an existing appointment (booking=<id>).
@@ -438,7 +440,7 @@ createServer(async (req, res) => {
         const upcoming = db.prepare("SELECT phone FROM bookings WHERE day >= ? AND status != 'declined'").all(today)
           .filter(booking => booking.phone.replace(/\D/g, '') === client.phoneDigits).length;
         if (upcoming >= maxUpcomingPerPhone) return 'phone';
-        if (!slots({ duration: selected.duration + selected.preparation }).some(slot => slot.day === body.day && slot.time === body.time)) return false;
+        if (!slots({ duration: selected.duration + selected.preparation, step: ONLINE_STEP }).some(slot => slot.day === body.day && slot.time === body.time)) return false;
         db.prepare("INSERT INTO bookings (id,day,time,service,name,email,status,duration,phone,buffer,source) VALUES (?,?,?,?,?,'','confirmed',?,?,?,'online')")
           .run(id, body.day, body.time, selected.id, client.name, selected.duration, client.phone, selected.preparation);
         return true;
@@ -469,6 +471,7 @@ createServer(async (req, res) => {
       return reply(200, configuredServices().map(service => ({
         id: service.id, name: language === 'nl' ? service.name : service[language].name,
         duration: service.duration, preparation: service.preparation, method: service.method, needsReview: service.needsReview,
+        previousPreparation: service.previousPreparation,
       })));
     }
     if (route === '/api/admin/treatments' && req.method === 'PATCH') {

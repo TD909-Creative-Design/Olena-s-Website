@@ -90,7 +90,8 @@
     "Preparation time after treatment (minutes)": "Voorbereidingstijd na de behandeling (minuten)",
     "Booking method": "Manier van boeken",
     "Settings saved. They apply to new appointments; existing appointments keep their reserved time.": "Instellingen opgeslagen. Ze gelden voor nieuwe afspraken; bestaande afspraken houden hun gereserveerde tijd.",
-    "Direct online booking": "Direct online boeken"
+    "Direct online booking": "Direct online boeken",
+    "Earlier cleanup time: {minutes} min. The approved preparation time replaces it; change it here if needed.": "Eerdere opruimtijd: {minutes} min. De goedgekeurde voorbereidingstijd vervangt die; pas hem hier aan als dat nodig is."
   },
   "uk": {
     "Planning": "Планування",
@@ -183,6 +184,7 @@
     "Preparation time after treatment (minutes)": "Час на підготовку після процедури (хвилини)",
     "Booking method": "Спосіб запису",
     "Settings saved. They apply to new appointments; existing appointments keep their reserved time.": "Налаштування збережено. Вони діють для нових записів; наявні записи зберігають зарезервований час.",
-    "Direct online booking": "Пряме онлайн-бронювання"
+    "Direct online booking": "Пряме онлайн-бронювання",
+    "Earlier cleanup time: {minutes} min. The approved preparation time replaces it; change it here if needed.": "Попередній час на прибирання: {minutes} хв. Його замінює затверджений час на підготовку; за потреби змініть його тут."
   }
 }

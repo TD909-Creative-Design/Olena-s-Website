@@ -486,6 +486,12 @@ async function loadTreatments() {
     save.textContent = t('Save');
     form.append(title, field(t('Treatment duration (minutes)'), duration), field(t('Preparation time after treatment (minutes)'), preparation),
       field(t('Booking method'), method), save);
+    if (service.previousPreparation !== null && service.previousPreparation !== undefined) {
+      const note = document.createElement('p');
+      note.className = 'treatment-previous';
+      note.textContent = t('Earlier cleanup time: {minutes} min. The approved preparation time replaces it; change it here if needed.').replace('{minutes}', service.previousPreparation);
+      form.append(note);
+    }
     form.addEventListener('submit', async event => {
       event.preventDefault();
       save.disabled = true;

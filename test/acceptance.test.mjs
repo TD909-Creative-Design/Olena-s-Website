@@ -65,8 +65,9 @@ describe('acceptance tests', () => {
     }
   });
 
+  let dayFt08;
   test('FT-08: after a 120-minute treatment at 10:00 the next availability is 12:00', async () => {
-    const day = nextDay();
+    const day = dayFt08 = nextDay();
     assert.equal((await online('treatment-2', day, '10:00')).status, 201);
     assert.equal(nextAfter(await times('treatment-15', day), '10:00'), '12:00');
     assert.equal(nextAfter(await publicTimes('treatment-2', day), '10:00'), '12:00');
@@ -226,6 +227,46 @@ describe('acceptance tests', () => {
     for (const extra of [{ name: '' }, { name: '<script>' }, { phone: 'abc' }, { phone: '123' }, { website: 'spam' }]) {
       assert.equal((await online('treatment-2', workingDays[0], '16:00', extra)).status, 400, JSON.stringify(extra));
     }
+  });
+
+  test('Online start times are on the hour and half hour; Olena keeps quarter-hour start times', async () => {
+    // The first test day is otherwise only used for requests that are refused.
+    const day = workingDays[0];
+    const offered = await publicTimes('treatment-2', day);
+    assert.ok(offered.length > 0 && offered.every(time => /:(00|30)$/.test(time)), 'only :00 and :30');
+    assert.equal((await online('treatment-2', day, '10:15')).status, 409, 'a quarter-hour start is refused online');
+    assert.ok((await times('treatment-2', day)).includes('10:15'), 'the planner still offers 10:15');
+    assert.equal((await manual('treatment-24', day, '10:15')).status, 201, 'and Olena can save it');
+  });
+
+  test('90 minutes at 10:00: 11:30 is still occupied, 12:00 is possible', async () => {
+    const day = nextDay();
+    assert.equal((await online('treatment-1', day, '10:00')).status, 201);
+    const offered = await publicTimes('treatment-2', day);
+    assert.ok(!offered.includes('11:30') && offered.includes('12:00'));
+    assert.equal((await online('treatment-10', day, '11:30')).status, 409);
+    assert.equal((await online('treatment-10', day, '12:00')).status, 201);
+  });
+
+  test('19:00 is offered when it fits, 19:30 never; blocked and closed times are not offered', async () => {
+    // FT-08 only occupies 10:00–12:00 on this day.
+    const day = dayFt08;
+    const offered120 = await publicTimes('treatment-2', day);
+    assert.ok(offered120.includes('19:00') && !offered120.includes('19:30'));
+    assert.equal((await admin('/api/admin/planning', { method: 'PATCH', body: JSON.stringify({ day, time: '14:00', blocked: true }) })).status, 200);
+    const afterBlock = await publicTimes('treatment-2', day);
+    assert.ok(!afterBlock.some(time => time > '12:00' && time < '15:00'), 'a 120-minute start from 12:30 to 14:30 would overlap the blocked hour');
+    assert.ok(afterBlock.includes('12:00') && afterBlock.includes('15:00'), 'right before and after the blocked hour is fine');
+    assert.equal((await online('treatment-2', day, '13:00')).status, 409);
+    const all = (await (await fetch(server.url + '/api/availability?service=treatment-2')).json()).slots;
+    assert.ok(all.every(slot => [2, 4, 6].includes(new Date(slot.day + 'T12:00:00Z').getUTCDay())), 'only Tuesday, Thursday and Saturday');
+  });
+
+  test('The introduction treatment is first in the price list, unchanged', async () => {
+    const [first] = await options();
+    assert.deepEqual([first.id, first.name, first.price, first.durationLabel, first.method], ['treatment-27', 'First Visit Facial & Skin Care Procedure', 75, '60 min', first.method]);
+    const prx = (await options()).filter(item => item.name.startsWith('PRX-T33'));
+    assert.deepEqual(prx.map(item => [item.name, item.price, item.durationLabel]), [['PRX-T33 Face', 110, '30 min'], ['PRX-T33 Face + Neck', 140, '40 min']]);
   });
 
   test('FT-30: the planner and its data are not accessible without authentication', async () => {

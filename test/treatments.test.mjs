@@ -81,3 +81,15 @@ test('settings are validated', () => {
   treatments.update('t60', { duration: 70, preparation: 0, method: 'online' });
   assert.equal(treatments.get('t60').durationLabel, '70 min', 'the public label follows a changed duration');
 });
+
+test('an earlier cleanup time that differs from the approved preparation time is reported', () => {
+  const db = database();
+  db.exec('CREATE TABLE service_buffers (service_id TEXT PRIMARY KEY, minutes INTEGER NOT NULL)');
+  db.prepare('INSERT INTO service_buffers VALUES (?, ?)').run('t90', 15);
+  db.prepare('INSERT INTO service_buffers VALUES (?, ?)').run('t30', 30);
+  const logged = [];
+  const treatments = createTreatments({ db, services: SERVICES, log: { log: line => logged.push(line), error() {} } });
+  assert.deepEqual(logged, ['Treatment t90: earlier cleanup time 15 min is replaced by the approved preparation time of 30 min.']);
+  assert.deepEqual([treatments.get('t90').preparation, treatments.get('t90').previousPreparation], [30, 15]);
+  assert.equal(treatments.get('t30').previousPreparation, null, 'an equal earlier value is no conflict');
+});

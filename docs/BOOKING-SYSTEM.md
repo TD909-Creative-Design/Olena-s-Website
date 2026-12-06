@@ -13,11 +13,13 @@ All data lives in the SQLite database at `DATABASE_PATH`.
 | `service_buffers` | Former cleanup minutes per treatment. Kept unchanged and still read for treatments without a `treatment_settings` row. |
 | `settings.treatment_settings_v1` | Marks that the one-time migration has run. |
 
+If Olena had set a cleanup time (`service_buffers`) that differs from the approved preparation time, the migration logs it and the planner shows the earlier value under that treatment ("Earlier cleanup time"), so she can compare and adjust.
+
 A treatment's effective settings come from its `treatment_settings` row. Without a row, it keeps its previous behaviour: WhatsApp request, the earlier cleanup time (the `service_buffers` override, or 5 minutes for brows and lashes and 15 for other treatments), and the planner marks it **Needs review**. Names, descriptions and prices stay in `services.json`. When Olena changes a duration, the website shows "<duration> min" instead of the original label.
 
 ## Availability
 
-An appointment reserves `start + duration + preparation`. Start times are every 15 minutes on Tuesday, Thursday and Saturday from 10:00 to 19:00 (Europe/Amsterdam), and the reserved period must end by 21:00. A start time is free when its reserved period does not overlap any other non-cancelled appointment. Online bookings also avoid blocked hours and cover the next 28 days; Olena can add appointments up to a year ahead, also in blocked time. Bookings are written in a single SQLite transaction (`BEGIN IMMEDIATE`) that re-checks availability. A unique index on start time stops simultaneous double bookings. Rescheduling keeps the appointment's stored duration and preparation.
+An appointment reserves `start + duration + preparation`. Start times are on Tuesday, Thursday and Saturday from 10:00 to 19:00 (Europe/Amsterdam): every 30 minutes (on the hour and half hour) for online booking, every 15 minutes for appointments Olena enters, and the reserved period must end by 21:00. A start time is free when its reserved period does not overlap any other non-cancelled appointment. Online bookings also avoid blocked hours and cover the next 28 days; Olena can add appointments up to a year ahead, also in blocked time. Bookings are written in a single SQLite transaction (`BEGIN IMMEDIATE`) that re-checks availability. A unique index on start time stops simultaneous double bookings. Rescheduling keeps the appointment's stored duration and preparation.
 
 ## Migration (runs automatically at startup)
 

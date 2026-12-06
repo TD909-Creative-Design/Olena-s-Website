@@ -142,7 +142,7 @@ describe('with a valid admin password', () => {
     const save = body => admin('/api/admin/treatments?lang=en', { method: 'PATCH', body: JSON.stringify({ id: 'treatment-25', ...body }) });
     assert.equal((await save({ duration: 35, preparation: 20, method: 'whatsapp' })).status, 200);
     settings = await (await admin('/api/admin/treatments')).json();
-    assert.deepEqual(settings.find(item => item.id === 'treatment-25'), { id: 'treatment-25', name: 'Wenkbrauwen Epileren & Verven', duration: 35, preparation: 20, method: 'whatsapp', needsReview: false });
+    assert.deepEqual(settings.find(item => item.id === 'treatment-25'), { id: 'treatment-25', name: 'Wenkbrauwen Epileren & Verven', duration: 35, preparation: 20, method: 'whatsapp', needsReview: false, previousPreparation: null });
     for (const invalid of [{ duration: 0, preparation: 0, method: 'online' }, { duration: 35, preparation: -5, method: 'online' }, { duration: 35, preparation: 0, method: 'email' }, { duration: '35', preparation: 0, method: 'online' }]) {
       assert.equal((await save(invalid)).status, 400, JSON.stringify(invalid));
     }

@@ -1,5 +1,24 @@
 [
   {
+    "category": "KENNISMAKINGSAANBIEDING",
+    "name": "Kennismakingsbehandeling & Huidadvies",
+    "description": "Een gezichtsbehandeling op maat, inclusief een eerste huidanalyse en persoonlijk verzorgingsadvies. Introductietarief voor nieuwe klanten. Eenmalig per persoon.",
+    "price": 75,
+    "durationLabel": "60 min",
+    "duration": 60,
+    "id": "treatment-27",
+    "en": {
+      "category": "NEW CLIENT OFFER",
+      "name": "First Visit Facial & Skin Care Procedure",
+      "description": "A personalised facial with an initial skin consultation and individual skincare recommendations. Introductory price for first-time clients only. Available once per client."
+    },
+    "uk": {
+      "name": "Перший догляд і консультація щодо шкіри",
+      "description": "Індивідуальний догляд за обличчям із первинним аналізом шкіри та особистими рекомендаціями. Спеціальна ціна для нових клієнтів. Одноразово для кожного клієнта.",
+      "category": "ПРОПОЗИЦІЯ ДЛЯ НОВИХ КЛІЄНТІВ"
+    }
+  },
+  {
     "category": "REINIGING & VERNIEUWING",
     "name": "Dieptereiniging & Hydratatie",
     "description": "Hydrodermabrasie voor diepe reiniging en milde exfoliatie, met speciale serums afgestemd op jouw huidtype; gevolgd door hydratatie en verkoelende verzorging (ZEMITS DermoLuxx Pro; cryotherapie)",
@@ -510,25 +529,6 @@
       "name": "Комплексний догляд за бровами та віями",
       "description": "Корекція та фарбування брів, а також фарбування вій.",
       "category": "БРОВИ ТА ВІЇ"
-    }
-  },
-  {
-    "category": "KENNISMAKINGSAANBIEDING",
-    "name": "Kennismakingsbehandeling & Huidadvies",
-    "description": "Een gezichtsbehandeling op maat, inclusief een eerste huidanalyse en persoonlijk verzorgingsadvies. Introductietarief voor nieuwe klanten. Eenmalig per persoon.",
-    "price": 75,
-    "durationLabel": "60 min",
-    "duration": 60,
-    "id": "treatment-27",
-    "en": {
-      "category": "NEW CLIENT OFFER",
-      "name": "First Visit Facial & Skin Care Procedure",
-      "description": "A personalised facial with an initial skin consultation and individual skincare recommendations. Introductory price for first-time clients only. Available once per client."
-    },
-    "uk": {
-      "name": "Перший догляд і консультація щодо шкіри",
-      "description": "Індивідуальний догляд за обличчям із первинним аналізом шкіри та особистими рекомендаціями. Спеціальна ціна для нових клієнтів. Одноразово для кожного клієнта.",
-      "category": "ПРОПОЗИЦІЯ ДЛЯ НОВИХ КЛІЄНТІВ"
     }
   }
 ]

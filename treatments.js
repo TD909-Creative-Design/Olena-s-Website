@@ -48,9 +48,16 @@ export function createTreatments({ db, services, databasePath, log = console, no
     db.exec('BEGIN IMMEDIATE');
     try {
       const insert = db.prepare('INSERT OR IGNORE INTO treatment_settings (service_id, duration, preparation, method, updated_at) VALUES (?,?,?,?,?)');
+      const previous = db.prepare('SELECT minutes FROM service_buffers WHERE service_id = ?');
       for (const service of services) {
         const rule = APPROVED_RULES[service.duration];
-        if (rule) insert.run(service.id, service.duration, rule.preparation, rule.method, now().toISOString());
+        if (!rule) continue;
+        // Report where a cleanup time Olena set earlier differs from the approved preparation time.
+        const earlier = previous.get(service.id)?.minutes;
+        if (earlier !== undefined && earlier !== rule.preparation) {
+          log.log('Treatment ' + service.id + ': earlier cleanup time ' + earlier + ' min is replaced by the approved preparation time of ' + rule.preparation + ' min.');
+        }
+        insert.run(service.id, service.duration, rule.preparation, rule.method, now().toISOString());
       }
       db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run(MIGRATION_KEY, now().toISOString());
       db.exec('COMMIT');
@@ -68,8 +75,11 @@ export function createTreatments({ db, services, databasePath, log = console, no
   }
   function settingsFor(service) {
     const row = db.prepare('SELECT duration, preparation, method FROM treatment_settings WHERE service_id = ?').get(service.id);
-    if (row) return { duration: row.duration, preparation: row.preparation, method: row.method, needsReview: false };
-    return { duration: service.duration, preparation: legacyPreparation(service), method: 'whatsapp', needsReview: true };
+    if (!row) return { duration: service.duration, preparation: legacyPreparation(service), method: 'whatsapp', needsReview: true, previousPreparation: null };
+    // An earlier cleanup time that differs from the current setting is shown in the planner for comparison.
+    const earlier = db.prepare('SELECT minutes FROM service_buffers WHERE service_id = ?').get(service.id)?.minutes;
+    const previousPreparation = earlier !== undefined && earlier !== row.preparation ? earlier : null;
+    return { duration: row.duration, preparation: row.preparation, method: row.method, needsReview: false, previousPreparation };
   }
   const durationLabel = (service, duration) => duration === service.duration ? service.durationLabel : duration + ' min';
 
