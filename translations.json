@@ -64,5 +64,7 @@
   "Controleer de behandelduur (5–240 minuten), de voorbereidingstijd (0–120 minuten) en de boekingsmethode.": "Check the treatment duration (5–240 minutes), the preparation time (0–120 minutes) and the booking method.",
   "Behandeling en voorbereiding passen niet binnen een werkdag.": "The treatment and preparation time do not fit within a working day.",
   "Je hebt al meerdere afspraken geboekt. Bel of stuur Olena een WhatsApp voor een extra afspraak.": "You have already booked several appointments. Please call Olena or send a WhatsApp message to book another one.",
-  "Met dit telefoonnummer staan al twee afspraken gepland. Bel of stuur Olena een WhatsApp voor een extra afspraak.": "Two appointments are already booked with this phone number. Please call Olena or send a WhatsApp message to book another one."
+  "Met dit telefoonnummer staan al twee afspraken gepland. Bel of stuur Olena een WhatsApp voor een extra afspraak.": "Two appointments are already booked with this phone number. Please call Olena or send a WhatsApp message to book another one.",
+  "Meldingen zijn niet ingesteld. Vraag de websitebeheerder de e-mailinstellingen in te vullen.": "Notifications are not set up. Ask the website administrator to fill in the e-mail settings.",
+  "De testmelding kon niet worden verstuurd. Controleer de e-mailinstellingen bij de websitebeheerder.": "The test notification could not be sent. Ask the website administrator to check the e-mail settings."
 }

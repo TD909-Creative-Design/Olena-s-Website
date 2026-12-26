@@ -203,6 +203,12 @@ describe('in the browser', { skip: !playwright && 'Playwright is not installed' 
     const card = tab.locator('#bookings article', { hasText: online.name });
     assert.match(await card.locator('.booking-reservation').textContent(), /Behandeling \d\d:\d\d–\d\d:\d\d \(120 min\) · Geen voorbereidingstijd/);
     assert.match(await card.textContent(), /Online geboekt/);
+    // Without e-mail settings the notifications panel says so, in Dutch, and the test button is off.
+    await tab.click('#notification-panel summary');
+    await tab.waitForFunction(() => document.querySelector('#notification-state').textContent !== '');
+    assert.match(await tab.locator('#notification-panel summary').textContent(), /^Meldingen bij online boekingen$/);
+    assert.match(await tab.locator('#notification-state').textContent(), /^Meldingen zijn nog niet ingesteld\./);
+    assert.equal(await tab.locator('#notification-test').isDisabled(), true);
     // Treatment settings show the treatments to review and save a change.
     await tab.click('#treatment-settings-panel summary');
     assert.equal(await tab.locator('#treatment-review').isVisible(), true);

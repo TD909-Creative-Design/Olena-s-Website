@@ -511,6 +511,29 @@ async function loadTreatments() {
   }
 }
 loadTreatments().catch(error => { document.querySelector('#treatment-status').textContent = error.message; });
+// Notifications for online bookings: where they go, and a test mail to check the settings.
+const notificationTest = document.querySelector('#notification-test');
+const notificationStatus = document.querySelector('#notification-status');
+async function loadNotifications() {
+  const state = await request('GET', undefined, 'notifications');
+  document.querySelector('#notification-state').textContent = state.configured
+    ? t('Notifications go to: {recipients}').replace('{recipients}', state.recipients.join(', '))
+    : t('Notifications are not set up yet. Ask the website administrator to fill in the e-mail settings.');
+  notificationTest.disabled = !state.configured;
+}
+notificationTest.addEventListener('click', async () => {
+  notificationTest.disabled = true;
+  notificationStatus.textContent = t('Sending…');
+  try {
+    await request('POST', {}, 'notifications/test');
+    notificationStatus.textContent = t('Test notification sent. Check the inbox and the spam folder.');
+  } catch (error) {
+    notificationStatus.textContent = error.message;
+  } finally {
+    notificationTest.disabled = false;
+  }
+});
+loadNotifications().catch(error => { notificationStatus.textContent = error.message; });
 load().catch(error => { status.textContent = error.message; });
 
 }

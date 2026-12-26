@@ -3,6 +3,7 @@ import { createAuth } from './auth.js';
 import { createMaintenance } from './maintenance.js';
 import { createTreatments } from './treatments.js';
 import { amsterdamNow, bookingHorizon } from './horizon.js';
+import { createNotifications } from './notifications.js';
 import { createServer } from 'node:http';
 import { randomUUID, createHash } from 'node:crypto';
 import { readFileSync, readdirSync, mkdirSync } from 'node:fs';
@@ -167,6 +168,8 @@ const redirectToPublicUrl = process.env.REDIRECT_TO_PUBLIC_URL === 'true' && pub
 const secureCookies = publicUrl ? publicUrl.protocol === 'https:' : process.env.COOKIE_SECURE !== 'false';
 const whatsappNumber = /^\d{8,15}$/.test(process.env.WHATSAPP_NUMBER || '') ? process.env.WHATSAPP_NUMBER : '31647238444';
 const auth = createAuth({ db, secureCookies });
+// E-mail to Olena for each new online booking (NOTIFY_EMAIL_TO and SMTP_* variables).
+const notifications = createNotifications({ publicUrl });
 setInterval(() => auth.removeExpired(), 60 * 60 * 1000).unref();
 const maintenance = createMaintenance({ db, secureCookies });
 if (maintenance.enabled) console.log('Opening-soon mode is on: visitors see the holding page' + (maintenance.codeConfigured ? '; an access code is set.' : '; only a planner login gives access.'));
@@ -458,6 +461,11 @@ createServer(async (req, res) => {
       if (saved === 'phone') return reply(429, { error: 'Met dit telefoonnummer staan al twee afspraken gepland. Bel of stuur Olena een WhatsApp voor een extra afspraak.' });
       if (!saved) return reply(409, { error: 'Dit tijdslot is niet meer beschikbaar.' });
       recordBooking(address);
+      // Tell Olena in the background; the booking stands whether or not the mail arrives.
+      notifications.bookingCreated({
+        id, day: body.day, time: body.time, duration: selected.duration, preparation: selected.preparation,
+        treatment: { nl: selected.name, en: selected.en.name, uk: selected.uk.name }, name: client.name, phone: client.phone,
+      }).catch(() => {});
       return reply(201, { id, status: 'confirmed', day: body.day, time: body.time, duration: selected.duration });
     }
     if (req.method === 'POST' && route === '/api/admin/bookings') {
@@ -476,6 +484,15 @@ createServer(async (req, res) => {
       });
       if (!saved) return reply(409, { error: 'Dit tijdslot is niet meer beschikbaar.' });
       return reply(201, { id, status: 'confirmed', day: body.day, time: body.time, duration: selected.duration, preparation: selected.preparation });
+    }
+    if (route === '/api/admin/notifications' && req.method === 'GET') {
+      return reply(200, { configured: notifications.configured, recipients: notifications.recipients() });
+    }
+    if (route === '/api/admin/notifications/test' && req.method === 'POST') {
+      if (!notifications.configured) return reply(503, { error: 'Meldingen zijn niet ingesteld. Vraag de websitebeheerder de e-mailinstellingen in te vullen.' });
+      return (await notifications.test())
+        ? reply(200, { sent: true })
+        : reply(502, { error: 'De testmelding kon niet worden verstuurd. Controleer de e-mailinstellingen bij de websitebeheerder.' });
     }
     if (route === '/api/admin/treatments' && req.method === 'GET') {
       return reply(200, configuredServices().map(service => ({

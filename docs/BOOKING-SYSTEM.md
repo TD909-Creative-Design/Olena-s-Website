@@ -36,3 +36,9 @@ The backup holds client names and phone numbers. Delete it after the new version
 
 - **Code:** revert the merge commit on `main` (or redeploy the previous commit in Hostinger). The previous version ignores `treatment_settings` and `bookings.source` and keeps working with `service_buffers`, so no database change is needed.
 - **Data, only if needed:** stop the app, replace the database file with the backup made in step 1, and start the previous version. Appointments made after the migration are not in that backup; export or note them first.
+
+## Notifications
+
+Every successful online booking sends one e-mail to `NOTIFY_EMAIL_TO` (`notifications.js`): treatment, date, start and end time with preparation, the client's name and phone number, the booking number and a link to the planner day. It is sent in the background after the booking is saved; a mail failure never undoes or delays the booking. Delivery is tried three times (after 5 and 10 seconds) and failures are logged with only an error code, never client details or the password. WhatsApp requests, refused bookings and appointments Olena enters herself send no mail. The client still gets no e-mail or SMS; the confirmation on screen is their record.
+
+The SMTP client has no dependencies. It always encrypts (TLS on port 465, otherwise STARTTLS, which it requires), checks the server certificate and logs in with AUTH PLAIN or LOGIN. The planner shows the (partly hidden) recipient and has a button for a test mail.

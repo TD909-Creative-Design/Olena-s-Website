@@ -27,6 +27,10 @@ Open http://localhost:3000. `npm test` draait de tests met tijdelijke databases;
 | `REDIRECT_TO_PUBLIC_URL` | `true` stuurt verzoeken op een andere hostnaam met een 301 door naar `PUBLIC_URL`. Standaard uit. |
 | `MAINTENANCE_MODE` | `true` zet de site op „Binnenkort open”: bezoekers zien een wachtpagina met contactgegevens (HTTP 503). Ingelogd op de planner ziet Olena de hele site, met een voorvertoningsbalk. |
 | `MAINTENANCE_ACCESS_CODE` | Optioneel, minimaal 12 tekens. Met deze code op de wachtpagina krijgen anderen (zoals de websitebeheerder) 30 dagen toegang in die browser. Een nieuwe code maakt eerdere toegang ongeldig. |
+| `NOTIFY_EMAIL_TO` | E-mailadres(sen) dat bij elke nieuwe online boeking een melding krijgt, gescheiden door komma's. Zonder deze variabele (en de SMTP-variabelen) worden geen meldingen verstuurd; de planner meldt dat. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Uitgaande mail van een mailbox van de studio, bijvoorbeeld bij Hostinger `smtp.hostinger.com`, poort `465`, het volledige mailadres en het wachtwoord van die mailbox. Poort 465 gebruikt TLS; elke andere poort vereist STARTTLS. Zonder versleuteling wordt nooit verstuurd. Het wachtwoord alleen hier invullen, nooit in de code. |
+| `NOTIFY_EMAIL_FROM` | Optioneel afzenderadres; standaard `SMTP_USER`. Gebruik een adres van hetzelfde domein als de mailbox. |
+| `NOTIFY_LANGUAGE` | Optioneel: `nl` (standaard), `en` of `uk`, de taal van de melding. |
 | `COOKIE_SECURE` | Alleen zonder `PUBLIC_URL`: `false` voor lokaal testen over http. |
 | `WHATSAPP_NUMBER` | Optioneel internationaal nummer met alleen cijfers. Standaard 31647238444, het nummer dat al op de website stond. |
 | `REVIEWS_CACHE_MINUTES` | Standaard 60 (5 tot 1440). Zo lang worden Google-reviews in het geheugen bewaard. |

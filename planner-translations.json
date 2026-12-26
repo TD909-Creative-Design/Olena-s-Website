@@ -91,7 +91,14 @@
     "Booking method": "Manier van boeken",
     "Settings saved. They apply to new appointments; existing appointments keep their reserved time.": "Instellingen opgeslagen. Ze gelden voor nieuwe afspraken; bestaande afspraken houden hun gereserveerde tijd.",
     "Direct online booking": "Direct online boeken",
-    "Earlier cleanup time: {minutes} min. The approved preparation time replaces it; change it here if needed.": "Eerdere opruimtijd: {minutes} min. De goedgekeurde voorbereidingstijd vervangt die; pas hem hier aan als dat nodig is."
+    "Earlier cleanup time: {minutes} min. The approved preparation time replaces it; change it here if needed.": "Eerdere opruimtijd: {minutes} min. De goedgekeurde voorbereidingstijd vervangt die; pas hem hier aan als dat nodig is.",
+    "Notifications for online bookings": "Meldingen bij online boekingen",
+    "When a client books online, you receive an e-mail with the treatment, date, time, name and phone number. Appointments requested via WhatsApp do not send an e-mail.": "Als een klant online boekt, krijg je een e-mail met de behandeling, datum, tijd, naam en het telefoonnummer. Aanvragen via WhatsApp sturen geen e-mail.",
+    "Send test notification": "Testmelding sturen",
+    "Notifications go to: {recipients}": "Meldingen gaan naar: {recipients}",
+    "Notifications are not set up yet. Ask the website administrator to fill in the e-mail settings.": "Meldingen zijn nog niet ingesteld. Vraag de websitebeheerder de e-mailinstellingen in te vullen.",
+    "Sending…": "Bezig met versturen…",
+    "Test notification sent. Check the inbox and the spam folder.": "Testmelding verstuurd. Kijk in je inbox en in de map met ongewenste e-mail."
   },
   "uk": {
     "Planning": "Планування",
@@ -185,6 +192,13 @@
     "Booking method": "Спосіб запису",
     "Settings saved. They apply to new appointments; existing appointments keep their reserved time.": "Налаштування збережено. Вони діють для нових записів; наявні записи зберігають зарезервований час.",
     "Direct online booking": "Пряме онлайн-бронювання",
-    "Earlier cleanup time: {minutes} min. The approved preparation time replaces it; change it here if needed.": "Попередній час на прибирання: {minutes} хв. Його замінює затверджений час на підготовку; за потреби змініть його тут."
+    "Earlier cleanup time: {minutes} min. The approved preparation time replaces it; change it here if needed.": "Попередній час на прибирання: {minutes} хв. Його замінює затверджений час на підготовку; за потреби змініть його тут.",
+    "Notifications for online bookings": "Сповіщення про онлайн-записи",
+    "When a client books online, you receive an e-mail with the treatment, date, time, name and phone number. Appointments requested via WhatsApp do not send an e-mail.": "Коли клієнт записується онлайн, ви отримуєте електронний лист із процедурою, датою, часом, ім’ям і номером телефону. Запити через WhatsApp листів не надсилають.",
+    "Send test notification": "Надіслати тестове сповіщення",
+    "Notifications go to: {recipients}": "Сповіщення надходять на: {recipients}",
+    "Notifications are not set up yet. Ask the website administrator to fill in the e-mail settings.": "Сповіщення ще не налаштовано. Попросіть адміністратора сайту заповнити налаштування електронної пошти.",
+    "Sending…": "Надсилання…",
+    "Test notification sent. Check the inbox and the spam folder.": "Тестове сповіщення надіслано. Перевірте вхідні та папку зі спамом."
   }
 }
