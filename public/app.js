@@ -13,7 +13,8 @@ const copy = {
     unavailable: 'De behandelingen konden niet worden geladen. Bel of app Olena op 06 47238444.',
     choose: 'Kies een behandeling',
     loadingTimes: 'Beschikbare tijden laden…',
-    noTimes: 'Er zijn de komende vier weken geen tijden vrij voor deze behandeling. Stuur Olena een WhatsApp of bel haar.',
+    noTimes: 'Er zijn de komende twee maanden geen tijden vrij voor deze behandeling. Stuur Olena een WhatsApp of bel haar.',
+    horizon: date => 'Online boeken kan tot en met ' + date + '.',
     timesFailed: 'De beschikbare tijden konden niet worden geladen. Probeer het later opnieuw of bel Olena.',
     booking: 'Afspraak boeken…',
     confirmed: (treatment, date, time, id) => 'Je afspraak is bevestigd: ' + treatment + ' op ' + date + ' om ' + time + '. Boekingsnummer: ' + id +
@@ -28,7 +29,8 @@ const copy = {
     unavailable: 'The treatments could not be loaded. Please call or WhatsApp Olena on 06 47238444.',
     choose: 'Choose a treatment',
     loadingTimes: 'Loading available times…',
-    noTimes: 'There are no free times for this treatment in the next four weeks. Please send Olena a WhatsApp message or call her.',
+    noTimes: 'There are no free times for this treatment in the next two months. Please send Olena a WhatsApp message or call her.',
+    horizon: date => 'You can book online up to and including ' + date + '.',
     timesFailed: 'The available times could not be loaded. Please try again later or call Olena.',
     booking: 'Booking appointment…',
     confirmed: (treatment, date, time, id) => 'Your appointment is confirmed: ' + treatment + ' on ' + date + ' at ' + time + '. Booking reference: ' + id +
@@ -43,7 +45,8 @@ const copy = {
     unavailable: 'Не вдалося завантажити процедури. Зателефонуйте або напишіть Олені у WhatsApp: 06 47238444.',
     choose: 'Виберіть процедуру',
     loadingTimes: 'Завантаження вільного часу…',
-    noTimes: 'Найближчі чотири тижні немає вільного часу для цієї процедури. Напишіть Олені у WhatsApp або зателефонуйте.',
+    noTimes: 'Найближчі два місяці немає вільного часу для цієї процедури. Напишіть Олені у WhatsApp або зателефонуйте.',
+    horizon: date => 'Онлайн-запис доступний до ' + date + ' включно.',
     timesFailed: 'Не вдалося завантажити вільний час. Спробуйте пізніше або зателефонуйте Олені.',
     booking: 'Бронювання…',
     confirmed: (treatment, date, time, id) => 'Ваш запис підтверджено: ' + treatment + ', ' + date + ' о ' + time + '. Номер запису: ' + id +
@@ -85,6 +88,8 @@ async function loadAvailability() {
     const result = await response.json();
     if (requestId !== availabilityRequest) return;
     slots = result.slots;
+    // The server sends the last bookable day, so the page shows the same two-month horizon it enforces.
+    document.querySelector('#booking-horizon').textContent = result.lastDay ? copy.horizon(formatDay.format(new Date(result.lastDay))) : '';
     day.replaceChildren(...[...new Set(slots.map(slot => slot.day))].map(value => new Option(formatDay.format(new Date(value)), value)));
     updateTimes();
     status.textContent = slots.length ? '' : copy.noTimes;

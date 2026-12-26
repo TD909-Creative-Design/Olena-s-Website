@@ -142,6 +142,11 @@ describe('in the browser', { skip: !playwright && 'Playwright is not installed' 
       await tab.waitForFunction(() => document.querySelector('#online-booking select[name=time]').options.length > 0);
       assert.equal(await tab.locator('#whatsapp-request').isVisible(), false);
       assert.equal((await tab.locator('#online-booking button').textContent()).trim(), text.submit);
+      // The form shows the two-month horizon that the server enforces, in the page's language.
+      const lastDay = await tab.evaluate(async () => (await (await fetch('/api/availability?service=treatment-2')).json()).lastDay);
+      const days = await tab.locator('#online-booking select[name=day] option').evaluateAll(options => options.map(option => option.value));
+      assert.ok(days.at(-1) <= lastDay && days.at(-1) >= new Date(Date.parse(lastDay) - 4 * 864e5).toISOString().slice(0, 10), 'last offered date ' + days.at(-1) + ' near ' + lastDay);
+      assert.match(await tab.locator('#booking-horizon').textContent(), { nl: /^Online boeken kan tot en met /, en: /^You can book online up to and including /, uk: /^Онлайн-запис доступний до .* включно\.$/ }[language]);
       await tab.fill('#online-booking input[name=name]', 'Synthetic ' + language);
       await tab.fill('#online-booking input[name=phone]', '0' + phone++);
       await tab.click('#online-booking button');
@@ -219,6 +224,44 @@ describe('in the browser', { skip: !playwright && 'Playwright is not installed' 
     if (screenshots) {
       await tab.locator('.calendar-layout').screenshot({ path: screenshots + '/planner-week.png' });
       await tab.locator('#treatment-settings-panel').screenshot({ path: screenshots + '/treatment-settings.png' });
+    }
+    await tab.context().close();
+  });
+
+  test('hero: the text never covers the photo, at 360, 390, 768 and 1440 pixels in every language', async () => {
+    const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    for (const width of [360, 390, 768, 1440]) {
+      const tab = await page({ viewport: { width, height: width < 768 ? 800 : 900 } });
+      for (const language of ['nl', 'en', 'uk']) {
+        await tab.goto(server.url + '/?lang=' + language);
+        const photo = await tab.locator('.hero-photo img').boundingBox();
+        const label = await tab.locator('.hero .location').boundingBox();
+        const title = await tab.locator('.hero h1').boundingBox();
+        const copy = await tab.locator('.hero-copy').boundingBox();
+        for (const [name, box] of [['label', label], ['title', title], ['text and buttons', copy]]) {
+          assert.ok(!overlap(box, photo), width + 'px ' + language + ': ' + name + ' overlaps the photo');
+        }
+        assert.ok(label.y < title.y, 'the label is above the title');
+        if (width < 768) {
+          assert.ok(title.y + title.height <= photo.y && photo.y + photo.height <= copy.y, width + 'px: title, photo, text from top to bottom');
+        } else {
+          assert.ok(title.x + title.width <= photo.x, width + 'px: text beside the photo');
+        }
+        assert.equal(await tab.locator('.hero-photo figcaption').isVisible(), true, 'illustrative image label kept');
+        assert.equal(await tab.locator('.hero .actions a').count(), 2, 'both buttons kept');
+        assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+      }
+      await tab.context().close();
+    }
+  });
+
+  test('gallery: the first photo is captioned as an introduction, not as her current room', async () => {
+    const tab = await page();
+    for (const [language, caption, intro] of [['nl', 'Maak kennis met Olena', /^Een kijkje bij Olena, de apparatuur/], ['en', 'Meet Olena', /^A look at Olena, the equipment/], ['uk', 'Знайомтеся, це Олена', /^Погляд на Олену, обладнання/]]) {
+      await tab.goto(server.url + '/?lang=' + language);
+      assert.equal(await tab.locator('#olena figcaption').first().textContent(), caption);
+      assert.match(await tab.locator('#olena > p').textContent(), intro);
+      assert.doesNotMatch(await tab.locator('#olena').innerHTML(), /behandelkamer|behandeltafel|treatment room|treatment table|кабінеті|кушетки/);
     }
     await tab.context().close();
   });

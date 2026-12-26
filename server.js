@@ -2,6 +2,7 @@ import { getReviews } from './reviews.js';
 import { createAuth } from './auth.js';
 import { createMaintenance } from './maintenance.js';
 import { createTreatments } from './treatments.js';
+import { amsterdamNow, bookingHorizon } from './horizon.js';
 import { createServer } from 'node:http';
 import { randomUUID, createHash } from 'node:crypto';
 import { readFileSync, readdirSync, mkdirSync } from 'node:fs';
@@ -55,19 +56,24 @@ const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
 // Start times on Tuesday, Thursday and Saturday from 10:00 to 19:00 (Netherlands time): every 30 minutes for online
 // booking, every 15 minutes (`step`) for appointments Olena enters. An appointment's reserved period (treatment
 // plus preparation) must end by 21:00 and may not overlap another appointment's reserved period. `excludeId`
-// leaves one appointment out, for rescheduling it.
+// leaves one appointment out, for rescheduling it. Days run from today up to and including `lastDay`; without
+// it, `days` days are covered (Olena's own appointments: a year ahead).
 const ONLINE_STEP = 30;
-function slots({ includeBlocked = false, duration = 60, days = 28, excludeId = null, step = 15 } = {}) {
-  const [today, now] = local.format(new Date()).split(' ');
+function slots({ includeBlocked = false, duration = 60, days = 28, lastDay = null, excludeId = null, step = 15 } = {}) {
+  const { day: today, time: now } = amsterdamNow();
   const date = new Date(today + 'T00:00:00Z');
+  if (lastDay === null) {
+    const end = new Date(date);
+    end.setUTCDate(end.getUTCDate() + days - 1);
+    lastDay = end.toISOString().slice(0, 10);
+  }
   const occupied = db.prepare("SELECT day,time,duration + buffer AS duration FROM bookings WHERE day >= ? AND status != 'declined' AND id IS NOT ?").all(today, excludeId);
   if (!includeBlocked) {
     occupied.push(...db.prepare('SELECT day,time,60 AS duration FROM blocked_slots WHERE day >= ?').all(today));
   }
   const result = [];
-  for (let offset = 0; offset < days; offset++, date.setUTCDate(date.getUTCDate() + 1)) {
+  for (let day = today; day <= lastDay; date.setUTCDate(date.getUTCDate() + 1), day = date.toISOString().slice(0, 10)) {
     if (![2, 4, 6].includes(date.getUTCDay())) continue;
-    const day = date.toISOString().slice(0, 10);
     for (let start = 600; start <= 1140 && start + duration <= 1260; start += step) {
       const time = String(Math.floor(start / 60)).padStart(2, '0') + ':' + String(start % 60).padStart(2, '0');
       const overlap = occupied.some(item => item.day === day && start < minutes(item.time) + item.duration && start + duration > minutes(item.time));
@@ -101,6 +107,10 @@ function transaction(action) {
 }
 // Olena adds confirmed appointments herself, up to a year ahead and also in time she blocked.
 const adminSlots = (duration, excludeId = null) => slots({ includeBlocked: true, duration, days: 366, excludeId });
+// Online booking: start times on the hour and half hour, from today up to the two-month horizon, avoiding blocked time.
+// The same horizon limits the planner's list of hours to block.
+const onlineHorizon = () => bookingHorizon(amsterdamNow().day);
+const onlineSlots = duration => slots({ duration, step: ONLINE_STEP, lastDay: onlineHorizon() });
 // Limits per visitor and phone number stop one person from filling the calendar with fake online bookings.
 const bookingLimits = [{ window: 60 * 60 * 1000, max: 3 }, { window: 24 * 60 * 60 * 1000, max: 6 }];
 const maxUpcomingPerPhone = 2;
@@ -404,7 +414,7 @@ createServer(async (req, res) => {
       const selected = configuredServices().find(item => item.id === new URL(req.url, 'http://localhost').searchParams.get('service'));
       if (!selected) return reply(400, { error: 'Ongeldig verzoek.' });
       if (selected.method !== 'online') return reply(400, { error: 'Deze behandeling vraag je aan via WhatsApp.', code: 'whatsapp_only' });
-      return reply(200, { slots: slots({ duration: selected.duration + selected.preparation, step: ONLINE_STEP }) });
+      return reply(200, { lastDay: onlineHorizon(), slots: onlineSlots(selected.duration + selected.preparation) });
     }
     if (req.method === 'GET' && route === '/api/admin/availability') {
       // Start times for a new appointment of a treatment, or for moving an existing appointment (booking=<id>).
@@ -440,7 +450,7 @@ createServer(async (req, res) => {
         const upcoming = db.prepare("SELECT phone FROM bookings WHERE day >= ? AND status != 'declined'").all(today)
           .filter(booking => booking.phone.replace(/\D/g, '') === client.phoneDigits).length;
         if (upcoming >= maxUpcomingPerPhone) return 'phone';
-        if (!slots({ duration: selected.duration + selected.preparation, step: ONLINE_STEP }).some(slot => slot.day === body.day && slot.time === body.time)) return false;
+        if (!onlineSlots(selected.duration + selected.preparation).some(slot => slot.day === body.day && slot.time === body.time)) return false;
         db.prepare("INSERT INTO bookings (id,day,time,service,name,email,status,duration,phone,buffer,source) VALUES (?,?,?,?,?,'','confirmed',?,?,?,'online')")
           .run(id, body.day, body.time, selected.id, client.name, selected.duration, client.phone, selected.preparation);
         return true;
@@ -485,7 +495,7 @@ createServer(async (req, res) => {
     }
     if (route === '/api/admin/planning' && req.method === 'GET') {
       const [today] = local.format(new Date()).split(' ');
-      return reply(200, { today, free: slots().filter(slot => slot.time.endsWith(':00')), blocked: db.prepare('SELECT day,time FROM blocked_slots WHERE day >= ? ORDER BY day,time').all(today) });
+      return reply(200, { today, free: slots({ lastDay: onlineHorizon() }).filter(slot => slot.time.endsWith(':00')), blocked: db.prepare('SELECT day,time FROM blocked_slots WHERE day >= ? ORDER BY day,time').all(today) });
     }
     if (route === '/api/admin/planning' && req.method === 'PATCH') {
       const body = await readBody(req).catch(() => null);
@@ -497,7 +507,7 @@ createServer(async (req, res) => {
         return reply(200, { blocked: false });
       }
       const saved = transaction(() => {
-        if (!slots({ includeBlocked: true }).some(slot => slot.day === body.day && slot.time === body.time)) return false;
+        if (!slots({ includeBlocked: true, lastDay: onlineHorizon() }).some(slot => slot.day === body.day && slot.time === body.time)) return false;
         return db.prepare('INSERT INTO blocked_slots VALUES (?,?) ON CONFLICT DO NOTHING').run(body.day, body.time).changes;
       });
       return saved ? reply(200, { blocked: true }) : reply(409, { error: 'Dit tijdslot is al bezet of geblokkeerd.' });

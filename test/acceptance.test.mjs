@@ -269,6 +269,32 @@ describe('acceptance tests', () => {
     assert.deepEqual(prx.map(item => [item.name, item.price, item.durationLabel]), [['PRX-T33 Face', 110, '30 min'], ['PRX-T33 Face + Neck', 140, '40 min']]);
   });
 
+  test('Online booking runs up to and including the same date two calendar months ahead', async () => {
+    // Expected horizon, worked out independently: today in the Netherlands plus two calendar months, cut off at the
+    // end of a shorter month.
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(new Date());
+    const [year, month, date] = today.split('-').map(Number);
+    const daysInTarget = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const expected = new Date(Date.UTC(year, month + 1, Math.min(date, daysInTarget))).toISOString().slice(0, 10);
+    const response = await (await fetch(server.url + '/api/availability?service=treatment-2')).json();
+    assert.equal(response.lastDay, expected);
+    const offeredDays = [...new Set(response.slots.map(slot => slot.day))];
+    const lastWorking = days(0, 75).filter(day => day <= expected).at(-1);
+    const firstAfter = days(0, 80).find(day => day > expected);
+    assert.equal(offeredDays.at(-1), lastWorking, 'the last offered day is the last working day within the horizon');
+    assert.ok(!offeredDays.some(day => day > expected));
+    // The boundary day can be booked online; the first working day after it cannot, but Olena can still enter it.
+    assert.equal((await online('treatment-2', lastWorking, '16:00')).status, 201);
+    assert.equal((await online('treatment-2', firstAfter, '16:00')).status, 409);
+    assert.equal((await manual('treatment-2', firstAfter, '16:00')).status, 201);
+    // Olena can block hours over the same period, also beyond the earlier four weeks.
+    assert.equal((await admin('/api/admin/planning', { method: 'PATCH', body: JSON.stringify({ day: lastWorking, time: '10:00', blocked: true }) })).status, 200);
+    assert.equal((await admin('/api/admin/planning', { method: 'PATCH', body: JSON.stringify({ day: firstAfter, time: '10:00', blocked: true }) })).status, 409);
+    const planning = await (await admin('/api/admin/planning')).json();
+    assert.ok(planning.free.every(slot => slot.day <= expected), 'nothing beyond the horizon');
+    assert.ok(planning.free.some(slot => slot.day > workingDays.at(-1)), 'hours after the first four weeks can be blocked');
+  });
+
   test('FT-30: the planner and its data are not accessible without authentication', async () => {
     assert.match(await (await fetch(server.url + '/admin')).text(), /id="login-form"/);
     for (const path of ['/api/admin/bookings', '/api/admin/treatments', '/api/admin/planning']) {
