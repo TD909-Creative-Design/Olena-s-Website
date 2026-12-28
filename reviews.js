@@ -32,7 +32,7 @@ async function fetchReviews(language) {
     data: {
       rating: data.rating, count: data.userRatingCount, url: data.googleMapsUri,
       attributions: data.attributions || [],
-      reviews: (data.reviews || []).slice(0, 5).map(review => ({
+      reviews: newestFirst(data.reviews || []).slice(0, 5).map(review => ({
         rating: review.rating,
         text: review.originalText?.text || review.text?.text || '',
         language: review.originalText?.languageCode || review.text?.languageCode,
@@ -42,4 +42,11 @@ async function fetchReviews(language) {
       })),
     },
   };
+}
+
+// Google returns reviews in its own "most relevant" order and this API has no sort option, so the site shows them
+// newest first. Reviews without a valid date go last; equal dates keep Google's order.
+export function newestFirst(reviews) {
+  const time = review => { const value = Date.parse(review.publishTime); return Number.isNaN(value) ? -Infinity : value; };
+  return [...reviews].sort((a, b) => time(b) - time(a));
 }
