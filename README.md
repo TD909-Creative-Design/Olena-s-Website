@@ -27,22 +27,40 @@ Open http://localhost:3000. `npm test` draait de tests met tijdelijke databases;
 | `REDIRECT_TO_PUBLIC_URL` | `true` stuurt verzoeken op een andere hostnaam met een 301 door naar `PUBLIC_URL`. Standaard uit. |
 | `MAINTENANCE_MODE` | `true` zet de site op „Binnenkort open”: bezoekers zien een wachtpagina met contactgegevens (HTTP 503). Ingelogd op de planner ziet Olena de hele site, met een voorvertoningsbalk. |
 | `MAINTENANCE_ACCESS_CODE` | Optioneel, minimaal 12 tekens. Met deze code op de wachtpagina krijgen anderen (zoals de websitebeheerder) 30 dagen toegang in die browser. Een nieuwe code maakt eerdere toegang ongeldig. |
+| `NOTIFY_EMAIL_TO` | E-mailadres(sen) dat bij elke nieuwe online boeking een melding krijgt, gescheiden door komma's. Zonder deze variabele (en de SMTP-variabelen) worden geen meldingen verstuurd; de planner meldt dat. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Uitgaande mail van een mailbox van de studio, bijvoorbeeld bij Hostinger `smtp.hostinger.com`, poort `465`, het volledige mailadres en het wachtwoord van die mailbox. Poort 465 gebruikt TLS; elke andere poort vereist STARTTLS. Zonder versleuteling wordt nooit verstuurd. Het wachtwoord alleen hier invullen, nooit in de code. |
+| `NOTIFY_EMAIL_FROM` | Optioneel afzenderadres; standaard `SMTP_USER`. Gebruik een adres van hetzelfde domein als de mailbox. |
+| `NOTIFY_LANGUAGE` | Optioneel: `nl` (standaard), `en` of `uk`, de taal van de melding. |
 | `COOKIE_SECURE` | Alleen zonder `PUBLIC_URL`: `false` voor lokaal testen over http. |
 | `WHATSAPP_NUMBER` | Optioneel internationaal nummer met alleen cijfers. Standaard 31647238444, het nummer dat al op de website stond. |
 | `REVIEWS_CACHE_MINUTES` | Standaard 60 (5 tot 1440). Zo lang worden Google-reviews in het geheugen bewaard. |
 | `BOOKING_RETENTION_MONTHS` | Standaard 12 (1 tot 120). Afspraken worden zo lang na de afspraakdatum automatisch verwijderd. Pas bij een andere waarde ook de privacyverklaring aan. |
 
-## Afspraken aanvragen
+## Afspraken maken
 
-Elke behandeling heeft een knop **Afspraak aanvragen via WhatsApp**. Die opent WhatsApp met een vooraf ingevuld, aanpasbaar bericht met de behandeling en ruimte voor voorkeursdag en -tijd. De klant verstuurt het bericht zelf. De website maakt daarbij niets aan en reserveert niets; WhatsApp-berichten komen niet automatisch in de planner. Bij de knoppen en de contactgegevens staat: „Ik reageer op berichten tussen 09.00 en 21.00 uur, meestal binnen 4 uur.” Het telefoonnummer staat erbij als alternatief.
+Elke behandeling heeft een eigen boekingsmethode, duur en voorbereidingstijd, in te stellen door Olena in de planner (**Instellingen per behandeling**). De goedgekeurde tabel (december 2026):
 
-Het vroegere publieke boekingsadres `/api/bookings` geeft nu 410 en kan geen afspraken meer maken. Bestaande afspraken blijven in de database staan.
+| Behandelduur | Boeken | Voorbereiding na de behandeling | Totaal gereserveerd |
+| --- | --- | --- | --- |
+| 20 min | Alleen WhatsApp | 30 min | 50 min |
+| 25 min | Alleen WhatsApp | 30 min | 55 min |
+| 30 min | Alleen WhatsApp | 30 min | 60 min |
+| 45 min | Alleen WhatsApp | 15 min | 60 min |
+| 60 min | Alleen WhatsApp | 0 min | 60 min |
+| 90 min | Direct online | 30 min | 120 min |
+| 120 min | Direct online | 0 min | 120 min |
+
+- **Direct online:** de klant kiest datum, tijd, naam en telefoonnummer en de afspraak is direct bevestigd. De server controleert alles opnieuw: boekingsmethode, werktijden, overlap, verleden, invoer, een verborgen spamveld, maximaal 3 online boekingen per uur en 6 per dag per bezoeker, en maximaal 2 toekomstige afspraken per telefoonnummer.
+- **Alleen WhatsApp:** de knop opent WhatsApp met een vooraf ingevuld, aanpasbaar bericht. De website reserveert niets; Olena zet de bevestigde afspraak zelf in de planner.
+- Behandelingen met een duur die niet in de tabel staat, houden hun eerdere gedrag (WhatsApp, eerdere voorbereidingstijd) en staan in de planner gemarkeerd met **Controleren** tot Olena hun instellingen opslaat.
+
+Een afspraak reserveert begintijd + behandelduur + voorbereidingstijd. Online boeken kan van vandaag tot en met dezelfde datum twee kalendermaanden later (Nederlandse tijd, aan het eind van een maand afgekapt op de laatste dag van de kortere maand). Online starttijden liggen op het hele en halve uur, afspraken die Olena zelf invoert per kwartier, op dinsdag, donderdag en zaterdag van 10.00 tot 19.00 uur; alles moet om 21.00 uur klaar zijn. De kennismakingsbehandeling staat bovenaan de prijslijst. Online afspraken en afspraken die Olena invoert blokkeren elkaar op dezelfde manier. Een afspraak bewaart bij het maken zijn eigen duur en voorbereidingstijd, dus latere wijzigingen in de instellingen veranderen bestaande afspraken niet. Datamodel, migratie en terugdraaien: [docs/BOOKING-SYSTEM.md](docs/BOOKING-SYSTEM.md).
 
 ## Planner en inloggen
 
 Olena logt in op `/admin` met gebruikersnaam en wachtwoord. Het wachtwoord wordt met scrypt gecontroleerd; de sessie staat in een `HttpOnly`, `Secure`, `SameSite=Strict`-cookie (`__Host-olena_admin`), waarvan de server alleen een hash bewaart. Sessies verlopen na 30 minuten zonder activiteit en na uiterlijk 12 uur; uitloggen maakt de sessie op de server ongeldig. Na 5 mislukte pogingen vanaf één adres, of 20 in totaal, wordt inloggen 15 minuten geblokkeerd. Verzoeken vanaf andere websites worden geweigerd. Er is geen registratie en geen standaardwachtwoord.
 
-In de planner zet Olena bevestigde afspraken (tot een jaar vooruit, ook in geblokkeerde tijd), blokkeert of geeft ze tijd vrij, stelt ze opruimtijd per behandeling in en kan ze klantgegevens verwijderen. De planner controleert werktijden (dinsdag, donderdag en zaterdag, start 10.00–19.00 uur, klaar om 21.00 uur), behandelduur en opruimtijd, en voorkomt overlappende afspraken.
+In de planner zet Olena bevestigde afspraken (tot een jaar vooruit, ook in geblokkeerde tijd), verzet en annuleert ze afspraken, blokkeert of geeft ze tijd vrij, stelt ze per behandeling duur, voorbereidingstijd en boekingsmethode in en kan ze klantgegevens verwijderen. De agenda toont behandeltijd en gearceerde voorbereidingstijd, en onderscheidt online geboekte en zelf ingevoerde afspraken. De planner controleert werktijden (dinsdag, donderdag en zaterdag, start 10.00–19.00 uur, klaar om 21.00 uur), behandelduur en voorbereidingstijd, en voorkomt overlappende afspraken.
 
 **Wachtwoord vergeten:** er is geen herstel per e-mail. De websitebeheerder stelt in hPanel een nieuw `ADMIN_PASSWORD` in (minimaal 16 tekens) en slaat op; de app herstart, alle bestaande sessies vervallen en Olena logt in met het nieuwe wachtwoord, dat de beheerder haar via een veilig kanaal geeft. Er is geen tweestapsverificatie (MFA).
 

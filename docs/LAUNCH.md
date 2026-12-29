@@ -23,6 +23,9 @@ Each environment is a separate Hostinger website with its own environment variab
 | `REDIRECT_TO_PUBLIC_URL` | Not set | `true` if `www` and non-`www` should end up on one address |
 | `MAINTENANCE_MODE` | Not set | `true` until the launch: visitors see an “Opening soon” page |
 | `MAINTENANCE_ACCESS_CODE` | Not set | A code of 12+ characters for people other than Olena who need to see the site before launch |
+| `NOTIFY_EMAIL_TO` | Not set (no notifications) | Olena's e-mail address for new online bookings |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Not set | The studio mailbox, e.g. `smtp.hostinger.com`, `465`, its full address and password |
+| `NOTIFY_EMAIL_FROM`, `NOTIFY_LANGUAGE` | Optional | Sender (defaults to `SMTP_USER`); `nl`, `en` or `uk` (default `nl`) |
 | `GOOGLE_PLACES_API_KEY`, `GOOGLE_PLACE_ID` | Set | Set (the same key can be used; restrict it in Google Cloud) |
 | `WHATSAPP_NUMBER` | Optional (default 31647238444) | Optional, set if the business number changes |
 | `ADMIN_USERNAME`, `ADMIN_SESSION_IDLE_MINUTES`, `ADMIN_SESSION_MAX_HOURS`, `REVIEWS_CACHE_MINUTES`, `BOOKING_RETENTION_MONTHS` | Optional | Optional |
@@ -55,6 +58,7 @@ Changing the password signs out every existing session.
    - Opening `/api/admin/bookings` without logging in returns an error, not data.
    - Each treatment's WhatsApp button opens a chat with the right number and message in all three languages; the phone link works.
    - The page source contains `<link rel="canonical" href="https://<final domain>/...">`, and `/sitemap.xml` lists the six pages on the final domain.
+6b. **Booking notifications.** In the planner, open *Notifications for online bookings* and press *Send test notification*. Check that the mail arrives (also check the spam folder) before opening the site.
 7. **Open the site.** Remove `MAINTENANCE_MODE` (and `MAINTENANCE_ACCESS_CODE`) and save; the app restarts and everyone sees the website.
 8. **Indexing.** After approval, set `ALLOW_INDEXING=true` on production only. Check that the response no longer has `X-Robots-Tag: noindex` and that `/robots.txt` names the sitemap. Optionally submit the sitemap in Google Search Console.
 9. **Concept site.** Decide: keep it as a noindex review site with its own data, or redirect it to the final domain (set `PUBLIC_URL` to the final domain and `REDIRECT_TO_PUBLIC_URL=true` on the concept website). The concept site never gets `ALLOW_INDEXING`.
